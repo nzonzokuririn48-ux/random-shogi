@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<title>ランダム将棋</title>
+<style>
+  body {
+    font-family: sans-serif;
+    margin: 0;
+    background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    color: #0f172a;
+  }
+
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .topBar {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  input, button {
+    font-size: 15px;
+    border-radius: 10px;
+    border: 1px solid #94a3b8;
+    padding: 10px 14px;
+  }
+
+  button {
+    cursor: pointer;
+    background: #0f172a;
+    color: white;
+    border: none;
+  }
+
+  button:hover {
+    opacity: 0.92;
+  }
+
+  .statusBar {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 14px;
+    min-height: 24px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr minmax(320px, 540px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .panel {
+    background: rgba(255,255,255,0.85);
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+
+  .panel h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+  }
+
+  .infoLine {
+    font-size: 14px;
+    margin: 6px 0;
+  }
+
+  .boardArea {
+    display: grid;
+    gap: 14px;
+    justify-items: center;
+  }
+
+  .handBox {
+    width: min(520px, 95vw);
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 10px;
+    box-sizing: border-box;
+  }
+
+  .handTitle {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .handRow {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    min-height: 42px;
+  }
+
+  .handPiece {
+    border: 1px solid #94a3b8;
+    border-radius: 10px;
+    padding: 6px 10px;
+    background: white;
+    cursor: pointer;
+    min-width: 44px;
+    text-align: center;
+    user-select: none;
+  }
+
+  .handPiece.selected {
+    background: #fde68a;
+    border-color: #d97706;
+  }
+
+  .boardWrap {
+    position: relative;
+    width: min(520px, 95vw);
+    aspect-ratio: 1 / 1;
+    background: linear-gradient(180deg, #d8a85a 0%, #c99243 100%);
+    border: 4px solid #7c4a14;
+    border-radius: 12px;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.18);
+    overflow: hidden;
+  }
+
+  .boardGrid {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(9, 1fr);
+  }
+
+  .cell {
+    border: 1px solid rgba(60, 30, 10, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-sizing: border-box;
+    cursor: pointer;
+  }
+
+  .cell.selected {
+    background: rgba(250, 204, 21, 0.35);
+  }
+
+  .cell.legal::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.95);
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.35) inset;
+    position: absolute;
+  }
+
+  .piece {
+    width: 82%;
+    height: 82%;
+    background: #f8e2a7;
+    border: 1.5px solid #7c4a14;
+    clip-path: polygon(50% 0%, 100% 28%, 88% 100%, 12% 100%, 0% 28%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: clamp(16px, 2vw, 24px);
+    box-sizing: border-box;
+    user-select: none;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+  }
+
+  .piece.white {
+    transform: rotate(180deg);
+  }
+
+  .piece.promoted {
+    color: #c2410c;
+  }
+
+  .rankingList {
+    display: grid;
+    gap: 6px;
+    max-height: 420px;
+    overflow: auto;
+  }
+
+  .rankRow {
+    display: grid;
+    grid-template-columns: 44px 1fr 70px 56px;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 14px;
+  }
+
+  .smallBtn {
+    background: #334155;
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+
+  .promoBar {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .promoBtn {
+    min-width: 90px;
+  }
+
+  @media (max-width: 980px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="topBar">
+    <input id="name" placeholder="名前" />
+    <button onclick="connect()">接続</button>
+    <button onclick="resign()">投了</button>
+    <button class="smallBtn" onclick="loadRanking()">ランキング更新</button>
+  </div>
+
+  <div id="status" class="statusBar">未接続</div>
+
+  <div class="layout">
+    <div class="panel">
+      <h3>自分</h3>
+      <div class="infoLine" id="myInfo">-</div>
+      <div class="infoLine" id="turnInfo">手番: -</div>
+      <div class="infoLine" id="opponentInfo">相手: -</div>
+      <div class="infoLine" id="ratingInfo">レート: -</div>
+      <div class="promoBar" id="promoBar" style="display:none;">
+        <button class="promoBtn" onclick="choosePromotion(true)">成る</button>
+        <button class="promoBtn" onclick="choosePromotion(false)">成らない</button>
+      </div>
+    </div>
+
+    <div class="boardArea">
+      <div class="handBox">
+        <div class="handTitle">後手の持ち駒</div>
+        <div id="whiteHand" class="handRow"></div>
+      </div>
+
+      <div class="boardWrap">
+        <div id="board" class="boardGrid"></div>
+      </div>
+
+      <div class="handBox">
+        <div class="handTitle">先手の持ち駒</div>
+        <div id="blackHand" class="handRow"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>ランキング</h3>
+      <div id="rankingBody" class="rankingList">読み込み中...</div>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  let socket = null;
+  let board = [];
+  let hands = null;
+  let selected = null;
+  let mySide = null;
+  let currentTurn = null;
+  let players = null;
+  let gameEnded = false;
+  let pendingPromotion = null;
+
+  const HAND_ORDER = ["R","B","G","S","N","L","P"];
+
+  const PIECE_LABELS = {
+    K: "玉",
+    R: "飛",
+    B: "角",
+    G: "金",
+    S: "銀",
+    N: "桂",
+    L: "香",
+    P: "歩",
+    PR: "龍",
+    PB: "馬",
+    PS: "全",
+    PN: "圭",
+    PL: "杏",
+    PP: "と"
+  };
+
+  function inBounds(r, c) {
+    return r >= 0 && r < 9 && c >= 0 && c < 9;
+  }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function opponent(side) {
+    return side === "black" ? "white" : "black";
+  }
+
+  function dir(side) {
+    return side === "black" ? -1 : 1;
+  }
+
+  function canPromote(type) {
+    return ["R","B","S","N","L","P"].includes(type);
+  }
+
+  function promotedType(type) {
+    return {
+      R: "PR",
+      B: "PB",
+      S: "PS",
+      N: "PN",
+      L: "PL",
+      P: "PP"
+    }[type] || type;
+  }
+
+  function baseType(type) {
+    return {
+      PR: "R",
+      PB: "B",
+      PS: "S",
+      PN: "N",
+      PL: "L",
+      PP: "P"
+    }[type] || type;
+  }
+
+  function promotionZone(side, row) {
+    return side === "black" ? row <= 2 : row >= 6;
+  }
+
+  function mustPromote(type, side, toRow) {
+    const t = baseType(type);
+    if (t === "P" || t === "L") {
+      return (side === "black" && toRow === 0) || (side === "white" && toRow === 8);
+    }
+    if (t === "N") {
+      return (side === "black" && toRow <= 1) || (side === "white" && toRow >= 7);
+    }
+    return false;
+  }
+
+  function pieceDisplay(piece) {
+    if (!piece) return "";
+    return PIECE_LABELS[piece.type] || piece.type;
+  }
+
+  function getPseudoMoves(r, c) {
+    const piece = board[r][c];
+    if (!piece) return [];
+    const side = piece.owner;
+    const d = dir(side);
+    const moves = [];
+
+    function pushStep(dr, dc) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (!inBounds(nr, nc)) return;
+      const target = board[nr][nc];
+      if (!target || target.owner !== side) {
+        moves.push({ r: nr, c: nc });
+      }
+    }
+
+    function pushSlide(dr, dc) {
+      let nr = r + dr;
+      let nc = c + dc;
+      while (inBounds(nr, nc)) {
+        const target = board[nr][nc];
+        if (!target) {
+          moves.push({ r: nr, c: nc });
+        } else {
+          if (target.owner !== side) moves.push({ r: nr, c: nc });
+          break;
+        }
+        nr += dr;
+        nc += dc;
+      }
+    }
+
+    switch (piece.type) {
+      case "K":
+        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr,dc])=>pushStep(dr,dc));
+        break;
+      case "G":
+      case "PS":
+      case "PN":
+      case "PL":
+      case "PP":
+        [[d,-1],[d,0],[d,1],[0,-1],[0,1],[-d,0]].forEach(([dr,dc])=>pushStep(dr,dc));
+        break;
+      case "S":
+        [[d,-1],[d,0],[d,1],[-d,-1],[-d,1]].forEach(([dr,dc])=>pushStep(dr,dc));
+        break;
+      case "N":
+        [[2*d,-1],[2*d,1]].forEach(([dr,dc])=>pushStep(dr,dc));
+        break;
+      case "L":
+        pushSlide(d,0);
+        break;
+      case "P":
+        pushStep(d,0);
+        break;
+      case "R":
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>pushSlide(dr,dc));
+        break;
+      case "B":
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>pushSlide(dr,dc));
+        break;
+      case "PR":
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>pushSlide(dr,dc));
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>pushStep(dr,dc));
+        break;
+      case "PB":
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>pushSlide(dr,dc));
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>pushStep(dr,dc));
+        break;
+    }
+
+    return moves;
+  }
+
+  function getPseudoMovesOnBoard(customBoard, r, c) {
+    const save = board;
+    board = customBoard;
+    const result = getPseudoMoves(r, c);
+    board = save;
+    return result;
+  }
+
+  function findKing(side, customBoard = board) {
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = customBoard[r][c];
+        if (p && p.owner === side && p.type === "K") return { r, c };
+      }
+    }
+    return null;
+  }
+
+  function isCheck(side, customBoard = board) {
+    const king = findKing(side, customBoard);
+    if (!king) return true;
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const p = customBoard[r][c];
+        if (!p || p.owner !== opponent(side)) continue;
+        const moves = getPseudoMovesOnBoard(customBoard, r, c);
+        if (moves.some(m => m.r === king.r && m.c === king.c)) return true;
+      }
+    }
+    return false;
+  }
+
+  function applyMoveLocal(customBoard, customHands, from, to, promoteFlag) {
+    const nextBoard = clone(customBoard);
+    const nextHands = clone(customHands);
+    const piece = nextBoard[from.r][from.c];
+    if (!piece) return null;
+
+    const target = nextBoard[to.r][to.c];
+    if (target) {
+      const captured = baseType(target.type);
+      if (captured !== "K") {
+        nextHands[piece.owner][captured] += 1;
+      }
+    }
+
+    nextBoard[from.r][from.c] = null;
+    nextBoard[to.r][to.c] = {
+      type: promoteFlag ? promotedType(piece.type) : piece.type,
+      owner: piece.owner
+    };
+
+    return { board: nextBoard, hands: nextHands };
+  }
+
+  function legalBoardMoves(r, c) {
+    const piece = board[r][c];
+    if (!piece) return [];
+
+    const pseudo = getPseudoMoves(r, c);
+    const legal = [];
+
+    for (const move of pseudo) {
+      const must = mustPromote(piece.type, piece.owner, move.r);
+      const can =
+        canPromote(piece.type) &&
+        !["PR","PB","PS","PN","PL","PP"].includes(piece.type) &&
+        (promotionZone(piece.owner, r) || promotionZone(piece.owner, move.r));
+
+      const choices = must ? [true] : can ? [false, true] : [false];
+
+      for (const promoteFlag of choices) {
+        const applied = applyMoveLocal(board, hands, { r, c }, move, promoteFlag);
+        if (!applied) continue;
+        if (!isCheck(piece.owner, applied.board)) {
+          legal.push({
+            from: { r, c },
+            to: move,
+            promote: promoteFlag
+          });
+        }
+      }
+    }
+
+    return legal;
+  }
+
+  function hasPawnInFile(side, col) {
+    for (let r = 0; r < 9; r++) {
+      const p = board[r][col];
+      if (p && p.owner === side && p.type === "P") return true;
+    }
+    return false;
+  }
+
+  function legalDrops(side, type) {
+    const moves = [];
+    if (!hands || hands[side][type] <= 0) return moves;
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (board[r][c]) continue;
+
+        if (type === "P") {
+          if ((side === "black" && r === 0) || (side === "white" && r === 8)) continue;
+          if (hasPawnInFile(side, c)) continue;
+        }
+        if (type === "L") {
+          if ((side === "black" && r === 0) || (side === "white" && r === 8)) continue;
+        }
+        if (type === "N") {
+          if ((side === "black" && r <= 1) || (side === "white" && r >= 7)) continue;
+        }
+
+        const nextBoard = clone(board);
+        const nextHands = clone(hands);
+        nextBoard[r][c] = { type, owner: side };
+        nextHands[side][type] -= 1;
+
+        if (!isCheck(side, nextBoard)) {
+          moves.push({ to: { r, c }, piece: type });
+        }
+      }
+    }
+
+    return moves;
+  }
+
+  function connect() {
+    const name = document.getElementById("name").value.trim();
+    if (!name) {
+      alert("名前を入れてください");
+      return;
+    }
+
+    if (socket) socket.disconnect();
+
+    socket = io();
+
+    socket.on("connect", () => {
+      socket.emit("join", name);
+    });
+
+    socket.on("waiting", () => {
+      document.getElementById("status").textContent = "マッチング待機中...";
+    });
+
+    socket.on("start", (data) => {
+      mySide = data.side;
+      selected = null;
+      pendingPromotion = null;
+      gameEnded = false;
+      document.getElementById("status").textContent = `対戦開始 / あなたは ${mySide === "black" ? "先手" : "後手"}`;
+    });
+
+    socket.on("state", (data) => {
+      board = data.board;
+      hands = data.hands;
+      currentTurn = data.turn;
+      players = data.players;
+      selected = null;
+      pendingPromotion = null;
+      hidePromotionBar();
+      render();
+    });
+
+    socket.on("gameOver", (data) => {
+      gameEnded = true;
+      hidePromotionBar();
+
+      const myRating = mySide === "black" ? data.ratings.black : data.ratings.white;
+      let msg = "";
+      if (data.reason === "checkmate") {
+        msg = data.winner === mySide ? "あなたの勝ち（詰み）" : "あなたの負け（詰み）";
+      } else {
+        msg = data.winner === mySide ? "あなたの勝ち（投了）" : "あなたの負け（投了）";
+      }
+
+      document.getElementById("status").textContent = `${msg} / 新レート: ${myRating}`;
+      loadRanking();
+      render();
+    });
+
+    socket.on("opponentLeft", () => {
+      document.getElementById("status").textContent = "相手が退出しました";
+    });
+
+    loadRanking();
+  }
+
+  function resign() {
+    if (!socket || gameEnded) return;
+    socket.emit("resign");
+  }
+
+  function showPromotionBar(from, to, candidates) {
+    pendingPromotion = { from, to, candidates };
+    document.getElementById("promoBar").style.display = "flex";
+  }
+
+  function hidePromotionBar() {
+    pendingPromotion = null;
+    document.getElementById("promoBar").style.display = "none";
+  }
+
+  function choosePromotion(flag) {
+    if (!pendingPromotion) return;
+    const found = pendingPromotion.candidates.find(x => x.promote === flag);
+    if (!found) return;
+
+    socket.emit("move", {
+      kind: "move",
+      from: pendingPromotion.from,
+      to: pendingPromotion.to,
+      promote: found.promote
+    });
+
+    selected = null;
+    hidePromotionBar();
+    render();
+  }
+
+  function handleCellClick(r, c) {
+    if (!socket || !board.length || !hands) return;
+    if (gameEnded) return;
+    if (currentTurn !== mySide) return;
+
+    const clicked = board[r][c];
+
+    if (selected && selected.kind === "board") {
+      const legal = legalBoardMoves(selected.r, selected.c);
+      const candidates = legal.filter(m => m.to.r === r && m.to.c === c);
+
+      if (candidates.length === 0) {
+        hidePromotionBar();
+        if (clicked && clicked.owner === mySide) {
+          selected = { kind: "board", r, c };
+          render();
+        } else {
+          selected = null;
+          render();
+        }
+        return;
+      }
+
+      if (candidates.length === 2) {
+        showPromotionBar({ r: selected.r, c: selected.c }, { r, c }, candidates);
+        return;
+      }
+
+      socket.emit("move", {
+        kind: "move",
+        from: { r: selected.r, c: selected.c },
+        to: { r, c },
+        promote: candidates[0].promote
+      });
+
+      selected = null;
+      hidePromotionBar();
+      render();
+      return;
+    }
+
+    if (selected && selected.kind === "hand") {
+      const legal = legalDrops(mySide, selected.piece);
+      const found = legal.find(m => m.to.r === r && m.to.c === c);
+      if (!found) {
+        selected = null;
+        render();
+        return;
+      }
+
+      socket.emit("move", {
+        kind: "drop",
+        piece: selected.piece,
+        to: { r, c }
+      });
+
+      selected = null;
+      render();
+      return;
+    }
+
+    if (clicked && clicked.owner === mySide) {
+      hidePromotionBar();
+      selected = { kind: "board", r, c };
+      render();
+    }
+  }
+
+  function handleHandClick(side, piece) {
+    if (gameEnded) return;
+    if (currentTurn !== mySide) return;
+    if (side !== mySide) return;
+    if (!hands || hands[side][piece] <= 0) return;
+
+    hidePromotionBar();
+    selected = { kind: "hand", piece };
+    render();
+  }
+
+  function renderHands() {
+    const blackHand = document.getElementById("blackHand");
+    const whiteHand = document.getElementById("whiteHand");
+    blackHand.innerHTML = "";
+    whiteHand.innerHTML = "";
+
+    if (!hands) return;
+
+    for (const side of ["white", "black"]) {
+      const target = side === "black" ? blackHand : whiteHand;
+      for (const p of HAND_ORDER) {
+        const count = hands[side][p];
+        if (count <= 0) continue;
+
+        const div = document.createElement("div");
+        div.className = "handPiece";
+        if (selected && selected.kind === "hand" && selected.piece === p && side === mySide) {
+          div.classList.add("selected");
+        }
+        div.textContent = `${PIECE_LABELS[p]}×${count}`;
+        div.onclick = () => handleHandClick(side, p);
+        target.appendChild(div);
+      }
+    }
+  }
+
+  function render() {
+    const el = document.getElementById("board");
+    el.innerHTML = "";
+
+    let legalMap = [];
+    if (selected && selected.kind === "board") {
+      legalMap = legalBoardMoves(selected.r, selected.c);
+    }
+    if (selected && selected.kind === "hand") {
+      legalMap = legalDrops(mySide, selected.piece);
+    }
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const div = document.createElement("div");
+        div.className = "cell";
+
+        if (selected && selected.kind === "board" && selected.r === r && selected.c === c) {
+          div.classList.add("selected");
+        }
+        if (legalMap.some(m => m.to.r === r && m.to.c === c)) {
+          div.classList.add("legal");
+        }
+
+        const p = board[r][c];
+        if (p) {
+          const pieceDiv = document.createElement("div");
+          pieceDiv.className = "piece";
+          if (p.owner === "white") pieceDiv.classList.add("white");
+          if (["PR","PB","PS","PN","PL","PP"].includes(p.type)) pieceDiv.classList.add("promoted");
+          pieceDiv.textContent = pieceDisplay(p);
+          div.appendChild(pieceDiv);
+        }
+
+        div.onclick = () => handleCellClick(r, c);
+        el.appendChild(div);
+      }
+    }
+
+    renderHands();
+    renderInfo();
+  }
+
+  function renderInfo() {
+    const myName = document.getElementById("name").value || "-";
+    const myRating = mySide && players ? players[mySide].rating : "-";
+    const opSide = mySide ? opponent(mySide) : null;
+    const opName = opSide && players ? players[opSide].name : "-";
+    const opRating = opSide && players ? players[opSide].rating : "-";
+
+    document.getElementById("myInfo").textContent =
+      `自分: ${myName} / ${mySide === "black" ? "先手" : mySide === "white" ? "後手" : "-"} `;
+    document.getElementById("ratingInfo").textContent =
+      `自分のレート: ${myRating}`;
+    document.getElementById("opponentInfo").textContent =
+      `相手: ${opName} / レート: ${opRating}`;
+    document.getElementById("turnInfo").textContent =
+      `手番: ${currentTurn === "black" ? "先手" : currentTurn === "white" ? "後手" : "-"}`;
+  }
+
+  async function loadRanking() {
+    try {
+      const res = await fetch("/api/ranking");
+      const data = await res.json();
+      const body = data.slice(0, 20).map((u, i) => {
+        return `
+          <div class="rankRow">
+            <div>${i + 1}</div>
+            <div>${u.name}</div>
+            <div>${u.rating}</div>
+            <div>${u.games}局</div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("rankingBody").innerHTML = body || "まだデータなし";
+    } catch {
+      document.getElementById("rankingBody").textContent = "ランキング取得失敗";
+    }
+  }
+
+  loadRanking();
+</script>
+</body>
+</html>
